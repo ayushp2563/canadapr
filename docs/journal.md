@@ -43,4 +43,17 @@ Confirm each yourself in the code, then tick and note the file:line you found:
 
 ---
 
+## 2026-12-09 — Phase 0d CI (GitHub Actions)
+
+- **What I built:** `.github/workflows/ci.yml` with two jobs: agent (`npm ci`, Prisma generate, typecheck, Vitest) and gateway (ruff, pytest). Also `gateway/ruff.toml`, a pinned ruff, and an `.npmrc` so `npm ci` works.
+- **Why this design:** Both stacks run on every push and PR. The lockfile fix was the smallest change that keeps the installed runtime versions the same. Rejected options are in `decisions.md`.
+- **What the agent got wrong or I had to correct:**
+  - My 0c `except Exception` hid every error, and my "redis down" test raised a built-in `ConnectionError`, so the blind except passed it. Ruff (BLE001) caught the blind except. I changed the test to raise the real `redis.ConnectionError` and added one that a bad `REDIS_URL` must not be reported as "down".
+  - I had said 0c was verified, but only pytest had run. The agent job looked fine locally because `node_modules` was installed before upstream changed `package.json`. A fresh clone exposed the `cors` typo and lockfile drift.
+  - My first lockfile regeneration would have silently downgraded `openai` 5→4. I caught it by diffing the resolved versions before accepting the change.
+- **How I tested it:** Fresh clone with the working-tree changes: `npm ci` (install scripts on), `db:generate`, typecheck, 11/11 Vitest. Fresh venv: `ruff check .` and 3/3 pytest. Could still fail: I ran Node 24.5 locally, but CI uses Node 22; the workflow has never run on GitHub; and `actionlint` isn't installed, so I only checked that the YAML parses.
+- **One thing I don't fully understand yet:** Why npm 7+ auto-installs peer dependencies, and why `chromadb` pulls in `@langchain/community`. To resolve: run `npm explain @langchain/community` and read the output.
+
+---
+
 ## _(next entry)_

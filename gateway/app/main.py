@@ -13,12 +13,12 @@ app = FastAPI(title="canadapr-gateway", version="0.0.1")
 
 
 def redis_status() -> str:
-    """Ping Redis. Failures are reported as 'down', not raised."""
+    """Ping Redis. Redis connection failures are 'down'; other errors still raise."""
     try:
         client = redis.from_url(REDIS_URL, socket_connect_timeout=1)
         client.ping()
         return "up"
-    except Exception:
+    except redis.RedisError:
         return "down"
 
 

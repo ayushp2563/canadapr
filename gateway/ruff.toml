@@ -1,0 +1,11 @@
+# Explicit rule set so CI and local runs match regardless of ruff's default changes.
+target-version = "py312"
+
+[lint]
+select = [
+  "E",   # pycodestyle errors
+  "F",   # pyflakes (unused imports, undefined names)
+  "I",   # import order
+  "B",   # bugbear (common footguns)
+  "BLE", # no blind `except Exception`, which hides failures
+]

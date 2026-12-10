@@ -74,7 +74,7 @@ flowchart LR
 | Redis | Compose service on `:6379` (unused by agent yet) | cache, rate limit, budget in gateway |
 | Gateway | FastAPI stub on `:8080` — `GET /health` only (`redis`: `up`/`down`, always HTTP 200) | `POST /v1/chat`, logging, controls |
 | Fake provider | none | local stub for tests |
-| CI | none | Vitest + pytest + ruff |
+| CI | GitHub Actions: agent (`npm ci`, Prisma generate, typecheck, Vitest) and gateway (ruff, pytest) | ruff/pytest for eval harness; agent eval job in Phase 5 |
 
 ### Compose services (Phase 0c)
 

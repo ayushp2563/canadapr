@@ -4,6 +4,26 @@ Short log. One or two sentences of reasoning each. Newest first.
 
 ---
 
+## 2026-12-09 — npm uses `legacy-peer-deps`; `openai` declared directly
+
+**Choice:** Add `.npmrc` with `legacy-peer-deps=true` and declare `openai@^5.12.2` in `package.json`. Regenerate `package-lock.json`, which changes only the root `openai` entry and the engines field.
+
+**Rejected:** Regenerating the lock as-is, which silently moves `openai` 5.12.2 to 4.104.0 and Playwright 1.59.1 to 1.65.2. Also rejected: removing `@langchain/community` directly, because `chromadb`/`langchain` still pull it in transitively and the same conflict returns.
+
+**Consequence:** npm no longer auto-installs peer dependencies for this repo. If the app starts importing a package that is only a peer today, it must be declared explicitly. `cors` was also corrected from `^8.0.0` (no such version on npm) to `^2.8.5`, matching the lock.
+
+---
+
+## 2026-12-09 — Gateway lint uses an explicit ruff config; catch only Redis errors
+
+**Choice:** Pin `ruff>=0.17.6,<0.18` and commit `gateway/ruff.toml` with an explicit rule list (E, F, I, B, BLE). `redis_status()` catches `redis.RedisError` only.
+
+**Rejected:** Relying on ruff's defaults (0.17 enables a much larger set, and defaults change between versions), and a blind `except Exception`, which reported a bad `REDIS_URL` as "redis down".
+
+**Consequence:** A misconfigured `REDIS_URL` now fails loudly with a 500 instead of looking like an outage. Health checks can still return 200 with `redis: down` for real connection failures.
+
+---
+
 ## 2026-12-08 — `/health` stays 200 when Redis is down
 
 **Choice:** Gateway `GET /health` always returns HTTP 200 and reports `"redis": "up"|"down"` in the body.
