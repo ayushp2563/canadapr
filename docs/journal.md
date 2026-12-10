@@ -33,4 +33,14 @@ Confirm each yourself in the code, then tick and note the file:line you found:
 
 ---
 
+## 2026-12-08 — Phase 0c Redis + gateway health stub
+
+- **What I built:** Redis in Compose; FastAPI gateway with `GET /health` only; pytest for redis up/down both returning 200.
+- **Why this design:** Option A — always-200 health so Compose debugging works; defer strict readiness to `/ready` when Redis is required for controls.
+- **What the agent got wrong or I had to correct:** _(fill after you review the diff)_
+- **How I tested it:** `cd gateway && pytest`; `docker compose up -d --build redis gateway` then `curl localhost:8080/health`. Could still fail if `REDIS_URL` hostname is wrong outside Compose.
+- **One thing I don't fully understand yet:** _(your item)_
+
+---
+
 ## _(next entry)_

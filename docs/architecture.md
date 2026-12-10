@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: Phase 0 skeleton (December 2026). Update this whenever the design moves.
+Last updated: Phase 0c — Redis + gateway health stub (December 2026).
 
 ## Today (`v0-prototype`)
 
@@ -71,7 +71,17 @@ flowchart LR
 | --- | --- | --- |
 | Postgres | draws, announcements, chat, profiles | + `llm_calls`, `audit_log`, hashed app keys |
 | Chroma | IRCC chunks | keep until optional pgvector migration |
-| Redis | none | cache, rate limit, budget |
-| Gateway | none | FastAPI in `/gateway` |
+| Redis | Compose service on `:6379` (unused by agent yet) | cache, rate limit, budget in gateway |
+| Gateway | FastAPI stub on `:8080` — `GET /health` only (`redis`: `up`/`down`, always HTTP 200) | `POST /v1/chat`, logging, controls |
 | Fake provider | none | local stub for tests |
 | CI | none | Vitest + pytest + ruff |
+
+### Compose services (Phase 0c)
+
+```mermaid
+flowchart LR
+  GW[gateway :8080] -->|PING| Redis[(redis :6379)]
+  Agent[Express agent host] -.->|not wired yet| GW
+  Agent --> PG[(postgres)]
+  Agent --> Chroma[(chromadb)]
+```

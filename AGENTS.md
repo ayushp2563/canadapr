@@ -10,7 +10,9 @@
 
 | What | Command |
 | --- | --- |
-| Start infra (Postgres, Chroma; Redis after Phase 0) | `docker compose up -d` |
+| Start infra (Postgres, Chroma, Redis, gateway) | `docker compose up -d` |
+| Gateway health | `curl -s http://localhost:8080/health` |
+| Install gateway dev deps | `cd gateway && pip install -r requirements-dev.txt` |
 | Install agent deps | `npm install` then `cd ui && npm install` |
 | DB generate / push | `npm run db:generate` · `npm run db:push` |
 | Agent API (dev) | `npm run dev` → http://localhost:3001 |
