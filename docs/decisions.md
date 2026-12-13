@@ -4,6 +4,26 @@ Short log. One or two sentences of reasoning each. Newest first.
 
 ---
 
+## 2026-12-13 — API keys stored as SHA-256 hashes; compare in constant time
+
+**Choice:** Gateway loads `GATEWAY_KEY_HASHES=app:hex,...`, hashes the presented key with SHA-256, and matches with `hmac.compare_digest`. Agent webhook uses the same digest + `timingSafeEqual` pattern (`apiKeyMatches`), with optional `WEBHOOK_API_KEY_HASH`.
+
+**Rejected:** Plain `!==` / `==` on secrets (timing leak). bcrypt for these keys — overkill for high-entropy API tokens and slower to test; SHA-256 + compare_digest is enough when keys are random. Postgres `app_keys` table deferred until `llm_calls` lands so one migration covers both.
+
+**Consequence:** Compose ships only the hash of `dev-agent-key-not-for-prod`. Chat without a valid key returns 401. Rotate by replacing the hash in env, not by checking plaintext into git.
+
+---
+
+## 2026-12-13 — Gateway `/v1/chat` is a thin forwarder first
+
+**Choice:** `POST /v1/chat` validates `messages`, forwards to `{PROVIDER_BASE_URL}/v1/chat/completions`, returns the upstream JSON and status. Connection failures become 502; 429 `Retry-After` is passed through. No API keys, retries, or `llm_calls` in this slice.
+
+**Rejected:** Implementing keys/logging/retries in the same change — harder to review and to explain. Also rejected inventing a custom request shape; OpenAI-compatible keeps the fake provider and future Groq/OpenAI URLs interchangeable.
+
+**Consequence:** Agent still talks to Groq/Mistral directly until a later flag flips traffic to the gateway. Compose sets `PROVIDER_BASE_URL=http://fake-provider:8090`.
+
+---
+
 ## 2026-12-13 — Fake provider as a Compose service in the gateway image
 
 **Choice:** Ship an OpenAI-shaped `/v1/chat/completions` stub under `gateway/fake_provider`, run it as a second Compose service (`:8090`) from the same image with a different uvicorn command. Modes via `FAKE_MODE` / `X-Fake-Mode`: `ok`, `slow`, `error`, `rate_limit`.

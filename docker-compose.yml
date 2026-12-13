@@ -55,9 +55,15 @@ services:
       - "8080:8080"
     environment:
       REDIS_URL: redis://redis:6379/0
+      PROVIDER_BASE_URL: http://fake-provider:8090
+      PROVIDER_TIMEOUT_S: "30"
+      # sha256("dev-agent-key-not-for-prod") — local Compose only, not for production
+      GATEWAY_KEY_HASHES: "agent:e341d93dbfea835d249644e47cdd377e08a051135ab95bc2052508d52a3ffe70"
     depends_on:
       redis:
         condition: service_healthy
+      fake-provider:
+        condition: service_started
 
   fake-provider:
     build: ./gateway

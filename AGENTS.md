@@ -12,6 +12,7 @@
 | --- | --- |
 | Start infra (Postgres, Chroma, Redis, gateway, fake-provider) | `docker compose up -d` |
 | Gateway health | `curl -s http://localhost:8080/health` |
+| Gateway chat (via fake provider) | `curl -s http://localhost:8080/v1/chat -H 'Content-Type: application/json' -H 'X-API-Key: dev-agent-key-not-for-prod' -d '{"model":"fake-model","messages":[{"role":"user","content":"hi"}]}'` |
 | Fake provider health | `curl -s http://localhost:8090/health` |
 | Install gateway dev deps | `cd gateway && pip install -r requirements-dev.txt` |
 | Install eval deps | `cd eval && pip install -r requirements.txt` |

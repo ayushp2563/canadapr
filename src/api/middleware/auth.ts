@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { env } from "../../config/env.js";
+import { apiKeyMatches } from "./apiKey.js";
 
 /**
  * Middleware to protect webhook endpoints with a static API key.
@@ -21,7 +22,10 @@ export function requireApiKey(
     providedKey = apiKeyHeader;
   }
 
-  if (!providedKey || providedKey !== env.WEBHOOK_API_KEY) {
+  const hashFromEnv = process.env["WEBHOOK_API_KEY_HASH"];
+  const ok = apiKeyMatches(providedKey ?? "", env.WEBHOOK_API_KEY, hashFromEnv);
+
+  if (!ok) {
     res.status(401).json({ error: "Unauthorized. Invalid or missing API key." });
     return;
   }

@@ -66,4 +66,24 @@ Confirm each yourself in the code, then tick and note the file:line you found:
 
 ---
 
+## 2026-12-13 — Phase 1.1 gateway POST /v1/chat proxy
+
+- **What I built:** `POST /v1/chat` forwards to an OpenAI-compatible upstream (fake provider in Compose); 4 unit tests (happy path, validation, 502 on connect error, 429 pass-through).
+- **Why this design:** Thin forwarder first; keys/cost/retries as separate slices so each is explainable.
+- **What the agent got wrong or I had to correct:** _(fill after review)_
+- **How I tested it:** `cd gateway && pytest` (12 passed). Live Compose still blocked while Docker is down.
+- **One thing I don't fully understand yet:** _(your item — e.g. whether streaming should share this path or a separate endpoint)_
+
+---
+
+## 2026-12-13 — Phase 1.2 hashed API keys
+
+- **What I built:** Gateway `GATEWAY_KEY_HASHES` auth on `/v1/chat`; agent `apiKeyMatches` with SHA-256 + timing-safe compare; Vitest + pytest coverage.
+- **Why this design:** Env-stored hashes now; Postgres `app_keys` with `llm_calls` next so migrations stay one slice.
+- **What the agent got wrong or I had to correct:** _(fill after review)_ — auth helper had to live outside `auth.ts` so Vitest does not load `env.ts` and exit.
+- **How I tested it:** `cd gateway && pytest`; `npm test`. Could still fail if someone sets a non-64-char `WEBHOOK_API_KEY_HASH`.
+- **One thing I don't fully understand yet:** _(your item)_
+
+---
+
 ## _(next entry)_

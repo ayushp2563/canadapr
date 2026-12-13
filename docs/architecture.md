@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: Phase 0 complete scaffold — fake provider + eval harness (December 2026).
+Last updated: Phase 1.2 — hashed gateway API keys (December 2026).
 
 ## Today (`v0-prototype`)
 
@@ -72,7 +72,7 @@ flowchart LR
 | Postgres | draws, announcements, chat, profiles | + `llm_calls`, `audit_log`, hashed app keys |
 | Chroma | IRCC chunks | keep until optional pgvector migration |
 | Redis | Compose service on `:6379` (unused by agent yet) | cache, rate limit, budget in gateway |
-| Gateway | FastAPI stub on `:8080` — `GET /health` only (`redis`: `up`/`down`, always HTTP 200) | `POST /v1/chat`, logging, controls |
+| Gateway | `:8080` — `GET /health` (open); `POST /v1/chat` requires app API key (`X-API-Key` or `Bearer`), hashes compared via `hmac.compare_digest` against `GATEWAY_KEY_HASHES`. Forwards to `PROVIDER_BASE_URL`. | Postgres `app_keys` + `llm_calls`, retries/fallback, cache/limits |
 | Fake provider | Compose service on `:8090` — OpenAI-style `/v1/chat/completions` with modes `ok` / `slow` / `error` / `rate_limit` | used by gateway tests in Phase 1 |
 | Eval | `/eval` harness + 20-question `v0_baseline.json`; unit tests in CI; live baseline via `run_baseline.py` | scoring + CI regression in Phase 5 |
 | CI | GitHub Actions: agent, gateway, eval unit jobs | live eval job later |
