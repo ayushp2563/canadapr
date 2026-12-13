@@ -10,9 +10,13 @@
 
 | What | Command |
 | --- | --- |
-| Start infra (Postgres, Chroma, Redis, gateway) | `docker compose up -d` |
+| Start infra (Postgres, Chroma, Redis, gateway, fake-provider) | `docker compose up -d` |
 | Gateway health | `curl -s http://localhost:8080/health` |
+| Fake provider health | `curl -s http://localhost:8090/health` |
 | Install gateway dev deps | `cd gateway && pip install -r requirements-dev.txt` |
+| Install eval deps | `cd eval && pip install -r requirements.txt` |
+| Eval unit tests | `cd eval && pytest` |
+| Eval baseline vs live agent | `cd eval && python run_baseline.py` |
 | Install agent deps | `npm install` then `cd ui && npm install` |
 | DB generate / push | `npm run db:generate` · `npm run db:push` |
 | Agent API (dev) | `npm run dev` → http://localhost:3001 |

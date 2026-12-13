@@ -4,6 +4,26 @@ Short log. One or two sentences of reasoning each. Newest first.
 
 ---
 
+## 2026-12-13 — Fake provider as a Compose service in the gateway image
+
+**Choice:** Ship an OpenAI-shaped `/v1/chat/completions` stub under `gateway/fake_provider`, run it as a second Compose service (`:8090`) from the same image with a different uvicorn command. Modes via `FAKE_MODE` / `X-Fake-Mode`: `ok`, `slow`, `error`, `rate_limit`.
+
+**Rejected:** Putting the stub only inside pytest fixtures (harder to hit with curl/k6 later) or a third language/stack.
+
+**Consequence:** Gateway chat proxy (Phase 1) can point at `http://fake-provider:8090` in tests without spending API money.
+
+---
+
+## 2026-12-13 — Eval harness records raw answers; scoring comes later
+
+**Choice:** Phase 0 eval only calls the live agent, parses SSE, and writes JSON under `eval/results/`. No automatic pass/fail scoring yet. Question file is a draft the human owns.
+
+**Rejected:** Scoring with the same model that answered, or failing CI when the agent is not running.
+
+**Consequence:** `run_baseline.py` exits 2 with a `skipped` summary if `/api/health` is down. CI runs only SSE unit tests.
+
+---
+
 ## 2026-12-09 — npm uses `legacy-peer-deps`; `openai` declared directly
 
 **Choice:** Add `.npmrc` with `legacy-peer-deps=true` and declare `openai@^5.12.2` in `package.json`. Regenerate `package-lock.json`, which changes only the root `openai` entry and the engines field.

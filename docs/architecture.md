@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: Phase 0c — Redis + gateway health stub (December 2026).
+Last updated: Phase 0 complete scaffold — fake provider + eval harness (December 2026).
 
 ## Today (`v0-prototype`)
 
@@ -73,15 +73,18 @@ flowchart LR
 | Chroma | IRCC chunks | keep until optional pgvector migration |
 | Redis | Compose service on `:6379` (unused by agent yet) | cache, rate limit, budget in gateway |
 | Gateway | FastAPI stub on `:8080` — `GET /health` only (`redis`: `up`/`down`, always HTTP 200) | `POST /v1/chat`, logging, controls |
-| Fake provider | none | local stub for tests |
-| CI | GitHub Actions: agent (`npm ci`, Prisma generate, typecheck, Vitest) and gateway (ruff, pytest) | ruff/pytest for eval harness; agent eval job in Phase 5 |
+| Fake provider | Compose service on `:8090` — OpenAI-style `/v1/chat/completions` with modes `ok` / `slow` / `error` / `rate_limit` | used by gateway tests in Phase 1 |
+| Eval | `/eval` harness + 20-question `v0_baseline.json`; unit tests in CI; live baseline via `run_baseline.py` | scoring + CI regression in Phase 5 |
+| CI | GitHub Actions: agent, gateway, eval unit jobs | live eval job later |
 
 ### Compose services (Phase 0c)
 
 ```mermaid
 flowchart LR
   GW[gateway :8080] -->|PING| Redis[(redis :6379)]
+  Fake[fake-provider :8090] -.->|Phase 1 tests| GW
   Agent[Express agent host] -.->|not wired yet| GW
+  Eval[eval run_baseline] -->|POST /api/chat| Agent
   Agent --> PG[(postgres)]
   Agent --> Chroma[(chromadb)]
 ```

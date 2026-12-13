@@ -56,4 +56,14 @@ Confirm each yourself in the code, then tick and note the file:line you found:
 
 ---
 
+## 2026-12-13 — Phase 0e/0f/0g fake provider + eval harness
+
+- **What I built:** Fake OpenAI provider (Compose `:8090` + pytest modes); `/eval` with 20 baseline questions, SSE client, `run_baseline.py`, CI eval unit job.
+- **Why this design:** Fake provider in the gateway image keeps one Python stack; eval records raw answers for before/after without inventing scores yet.
+- **What the agent got wrong or I had to correct:** _(fill after review)_ — note: Docker was still down locally, so Compose health and a live baseline run may be skipped.
+- **How I tested it:** `gateway` pytest (8); `eval` pytest (SSE unit). Live baseline: run `python run_baseline.py` when the agent is up. Could still fail if SSE event names change.
+- **One thing I don't fully understand yet:** _(your item — e.g. whether extractProfileInfo always burns a live LLM call during baseline)_
+
+---
+
 ## _(next entry)_

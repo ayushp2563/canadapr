@@ -92,3 +92,9 @@ build/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.ruff_cache/
+
+# Eval run payloads (keep .gitkeep and optional committed summaries)
+eval/results/v0_baseline_*/
+eval/results/*.json
+!eval/results/.gitkeep
