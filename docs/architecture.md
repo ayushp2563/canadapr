@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: Phase 1.2 — hashed gateway API keys (December 2026).
+Last updated: Phase 2.2 — per-key rate limits and daily budget caps (December 2026).
 
 ## Today (`v0-prototype`)
 
@@ -69,11 +69,11 @@ flowchart LR
 
 | Piece | Now | Next |
 | --- | --- | --- |
-| Postgres | draws, announcements, chat, profiles | + `llm_calls`, `audit_log`, hashed app keys |
+| Postgres | draws, announcements, chat, profiles, gateway `llm_calls` (no prompts) | + `audit_log`, hashed `app_keys` |
 | Chroma | IRCC chunks | keep until optional pgvector migration |
-| Redis | Compose service on `:6379` (unused by agent yet) | cache, rate limit, budget in gateway |
-| Gateway | `:8080` — `GET /health` (open); `POST /v1/chat` requires app API key (`X-API-Key` or `Bearer`), hashes compared via `hmac.compare_digest` against `GATEWAY_KEY_HASHES`. Forwards to `PROVIDER_BASE_URL`. | Postgres `app_keys` + `llm_calls`, retries/fallback, cache/limits |
-| Fake provider | Compose service on `:8090` — OpenAI-style `/v1/chat/completions` with modes `ok` / `slow` / `error` / `rate_limit` | used by gateway tests in Phase 1 |
+| Redis | Exact-match chat cache (`llm:chat:…`, TTL default 300s). Token buckets (`ratelimit:{app}`) and daily spend (`budget:{app}:{UTC date}`). | injection filter still next |
+| Gateway | `:8080` — hashed app key; chat/embeddings; retries/fallback; exact-match cache; per-app token bucket and daily USD cap. 429 + `Retry-After` when a limit trips. | injection filter; remove direct SDKs after comparison |
+| Fake provider | Primary `:8090` and fallback `:8091` — same stub image, modes `ok` / `slow` / `error` / `rate_limit` | real Groq/Mistral URLs later |
 | Eval | `/eval` harness + 20-question `v0_baseline.json`; unit tests in CI; live baseline via `run_baseline.py` | scoring + CI regression in Phase 5 |
 | CI | GitHub Actions: agent, gateway, eval unit jobs | live eval job later |
 
@@ -82,9 +82,11 @@ flowchart LR
 ```mermaid
 flowchart LR
   GW[gateway :8080] -->|PING| Redis[(redis :6379)]
-  Fake[fake-provider :8090] -.->|Phase 1 tests| GW
-  Agent[Express agent host] -.->|not wired yet| GW
+  GW -->|primary| Fake[fake-provider :8090]
+  GW -->|fallback| Fake2[fake-provider-fallback :8091]
+  GW -->|llm_calls rows| PG[(postgres)]
+  Agent[Express agent host] -->|USE_GATEWAY=true| GW
   Eval[eval run_baseline] -->|POST /api/chat| Agent
-  Agent --> PG[(postgres)]
+  Agent --> PG
   Agent --> Chroma[(chromadb)]
 ```

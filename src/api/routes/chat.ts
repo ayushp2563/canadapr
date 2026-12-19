@@ -108,7 +108,7 @@ router.post("/", sanitizeChatRequest, async (req: Request, res: Response) => {
 
     // 7. Stream LLM response
     let modelUsed = "";
-    let provider: "groq" | "mistral" = "groq";
+    let provider: "groq" | "mistral" | "gateway" = "groq";
     let fallbackUsed = false;
     let fullResponse = "";
 

@@ -7,6 +7,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY fake_provider ./fake_provider
+COPY sql ./sql
 
 EXPOSE 8080
 

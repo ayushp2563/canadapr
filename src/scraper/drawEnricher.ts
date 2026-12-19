@@ -2,6 +2,7 @@ import { ExpressEntryDraw } from "@prisma/client";
 import { Mistral } from "@mistralai/mistralai";
 import { env } from "../config/env.js";
 import { CATEGORY_NOC_MAPPING, getNocByCode } from "../data/nocDatabase.js";
+import { gatewayComplete, gatewayEnabled } from "../llm/gatewayClient.js";
 
 const mistral = new Mistral({ apiKey: env.MISTRAL_API_KEY });
 
@@ -63,13 +64,21 @@ export class DrawEnricher {
 
     let drawAnalysis = "";
     try {
-      const response = await mistral.chat.complete({
-        model: "mistral-large-latest",
-        messages: [{ role: "user", content: prompt }]
-      });
-      const content = response.choices?.[0]?.message?.content;
-      if (typeof content === 'string') {
-        drawAnalysis = content;
+      if (gatewayEnabled()) {
+        const result = await gatewayComplete(
+          [{ role: "user", content: prompt }],
+          { model: "mistral-large-latest" }
+        );
+        drawAnalysis = result.content;
+      } else {
+        const response = await mistral.chat.complete({
+          model: "mistral-large-latest",
+          messages: [{ role: "user", content: prompt }]
+        });
+        const content = response.choices?.[0]?.message?.content;
+        if (typeof content === 'string') {
+          drawAnalysis = content;
+        }
       }
     } catch (e) {
       console.error("Failed to generate draw analysis:", e);

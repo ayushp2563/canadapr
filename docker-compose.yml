@@ -55,14 +55,40 @@ services:
       - "8080:8080"
     environment:
       REDIS_URL: redis://redis:6379/0
+      CACHE_ENABLED: "true"
+      CACHE_BACKEND: redis
+      CACHE_TTL_S: "300"
+      RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_BACKEND: redis
+      RATE_LIMIT_CAPACITY: "60"
+      RATE_LIMIT_REFILL_PER_SEC: "1"
+      BUDGET_ENABLED: "true"
+      BUDGET_BACKEND: redis
+      DAILY_BUDGET_USD: "10"
       PROVIDER_BASE_URL: http://fake-provider:8090
+      FALLBACK_PROVIDER_BASE_URL: http://fake-provider-fallback:8090
+      FALLBACK_MODEL: fake-model
+      # Optional for fake providers; required when pointing at Groq/Mistral.
+      PROVIDER_API_KEY: ${PROVIDER_API_KEY:-}
+      FALLBACK_PROVIDER_API_KEY: ${FALLBACK_PROVIDER_API_KEY:-}
+      EMBEDDING_PROVIDER_BASE_URL: http://fake-provider:8090
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
       PROVIDER_TIMEOUT_S: "30"
+      PROVIDER_MAX_RETRIES: "3"
+      PROVIDER_RETRY_BASE_MS: "200"
+      PROVIDER_RETRY_CAP_MS: "5000"
       # sha256("dev-agent-key-not-for-prod") — local Compose only, not for production
       GATEWAY_KEY_HASHES: "agent:e341d93dbfea835d249644e47cdd377e08a051135ab95bc2052508d52a3ffe70"
+      DATABASE_URL: postgresql://canadapr:canadapr_pass@postgres:5432/canada_immigration
+      LLM_CALLS_BACKEND: postgres
     depends_on:
       redis:
         condition: service_healthy
+      postgres:
+        condition: service_healthy
       fake-provider:
+        condition: service_started
+      fake-provider-fallback:
         condition: service_started
 
   fake-provider:
@@ -71,6 +97,25 @@ services:
     restart: unless-stopped
     ports:
       - "8090:8090"
+    environment:
+      FAKE_MODE: ok
+      FAKE_LATENCY_MS: "2000"
+    command:
+      [
+        "uvicorn",
+        "fake_provider.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8090",
+      ]
+
+  fake-provider-fallback:
+    build: ./gateway
+    container_name: canadapr_fake_provider_fallback
+    restart: unless-stopped
+    ports:
+      - "8091:8090"
     environment:
       FAKE_MODE: ok
       FAKE_LATENCY_MS: "2000"

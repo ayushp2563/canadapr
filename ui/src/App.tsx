@@ -101,7 +101,7 @@ export default function App() {
         let sources = assistantMsg.sources;
         let drawData = assistantMsg.drawData;
         let modelUsed = '';
-        let provider: 'groq' | 'mistral' = 'groq';
+        let provider: 'groq' | 'mistral' | 'gateway' = 'groq';
         let fallbackUsed = false;
 
         for await (const event of streamChat(text, SESSION_ID, history, language, activeDrawId)) {

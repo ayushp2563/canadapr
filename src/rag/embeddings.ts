@@ -4,6 +4,7 @@ import { RecursiveCharacterTextSplitter } from "langchain/text_splitter";
 import { PrismaClient } from "@prisma/client";
 import { env } from "../config/env.js";
 import { RAG_CONFIG } from "../config/models.js";
+import { gatewayEmbed, gatewayEnabled } from "../llm/gatewayClient.js";
 import { getVectorStore } from "./vectorStore.js";
 import type { ScrapedPage } from "../scraper/irccScraper.js";
 
@@ -27,7 +28,7 @@ function isRealKey(key: string | undefined): key is string {
   return true;
 }
 
-type Provider = "openai" | "mistral";
+type Provider = "openai" | "mistral" | "gateway";
 
 interface EmbeddingAdapter {
   provider: Provider;
@@ -39,6 +40,22 @@ let _adapter: EmbeddingAdapter | null = null;
 
 function getAdapter(): EmbeddingAdapter {
   if (_adapter) return _adapter;
+
+  if (gatewayEnabled()) {
+    const model = process.env["GATEWAY_EMBED_MODEL"] ?? "mistral-embed";
+    console.log(`✅ Using gateway embeddings (${model})`);
+    _adapter = {
+      provider: "gateway",
+      async embedDocuments(texts) {
+        return gatewayEmbed(texts, model);
+      },
+      async embedQuery(query) {
+        const vectors = await gatewayEmbed([query], model);
+        return vectors[0]!;
+      },
+    };
+    return _adapter;
+  }
 
   if (isRealKey(env.OPENAI_API_KEY)) {
     const client = new OpenAI({ apiKey: env.OPENAI_API_KEY });

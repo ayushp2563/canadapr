@@ -4,6 +4,86 @@ Short log. One or two sentences of reasoning each. Newest first.
 
 ---
 
+## 2026-12-19 — Token bucket and daily budget are checked after auth
+
+**Choice:** Each authenticated `/v1/chat` or `/v1/embeddings` call consumes one token from a per-app bucket. Redis uses a Lua `EVAL` so refill and consume are atomic. Empty bucket returns 429 `rate_limit_exceeded` with `Retry-After`. Daily spend is tracked in UTC with `INCRBYFLOAT`; a request is refused with 429 `budget_exceeded` when spend already meets `DAILY_BUDGET_USD`. Cache hits still cost a token and add `$0`. Redis errors fail open.
+
+**Rejected:** A naive GET-then-SET window (two requests can both pass). Counting cache hits as free requests. Failing closed when Redis is down, which would take chat offline with `/health`.
+
+**Consequence:** Concurrent calls can slightly overshoot the daily cap because the cost is added after the provider returns. Local Compose allows 60 tokens (refill 1/s) and a `$10` UTC-day cap. Tests default both limits off so earlier cases stay single-call.
+
+---
+
+## 2026-12-19 — Exact-match chat cache includes app, model, and params
+
+**Choice:** Cache successful JSON chat completions in Redis under `llm:chat:` + SHA-256 of app, model, temperature, max_tokens, response_format, and stripped messages. TTL from `CACHE_TTL_S` (default 300). `X-Cache-Bypass: true` skips the read. Hits log `cache_status=hit` and cost `0`. Redis errors count as misses so chat still works.
+
+**Rejected:** Keying only on the user message (wrong answers when model or system prompt changes). Failing the request when Redis is down.
+
+**Consequence:** Identical prompts from different apps do not share entries. Cached replies can be stale until TTL expires. Tests default `CACHE_ENABLED=false` so older cases stay single-call.
+
+---
+
+## 2026-12-19 — Embeddings use OpenAI-shaped `/v1/embeddings` on the gateway
+
+**Choice:** Fake provider returns deterministic 8-dim vectors. Gateway `POST /v1/embeddings` requires the app key, forwards to `EMBEDDING_PROVIDER_BASE_URL` (default: chat provider URL), and logs token counts without the input text. Agent `gatewayEmbed` runs only when `USE_GATEWAY=true`.
+
+**Rejected:** Teaching the gateway Mistral’s `inputs` field in this slice. Using fake-embed against an existing Chroma index (dimension mismatch).
+
+**Consequence:** Local fake embeddings are for wiring tests only. Real retrieval still needs the same embedding model that built the index (`GATEWAY_EMBED_MODEL`, default `mistral-embed`).
+
+---
+
+## 2026-12-19 — Agent calls the gateway only when USE_GATEWAY=true
+
+**Choice:** Add `src/llm/gatewayClient.ts`. Chat routing, profile extraction, and draw analysis use the gateway when `USE_GATEWAY=true`; otherwise the old Groq/Mistral SDKs stay. Gateway responses are non-streaming, so the agent emits one SSE chunk. Default remains off until answers are compared.
+
+**Rejected:** Deleting the direct provider clients in the same change. Streaming through the gateway before `/v1/chat` supports SSE.
+
+**Consequence:** Embeddings still call OpenAI/Mistral directly. Turning the flag on requires `GATEWAY_API_KEY` and a running gateway. UI badge shows “Gateway”.
+
+---
+
+## 2026-12-19 — Gateway sends provider keys as Bearer tokens
+
+**Choice:** If `PROVIDER_API_KEY` / `FALLBACK_PROVIDER_API_KEY` are set, attach `Authorization: Bearer …` on the upstream call. Fake providers leave them empty. Keys are never written to `llm_calls` or response bodies.
+
+**Rejected:** Putting provider keys in the agent after the gateway exists. Logging Authorization headers.
+
+**Consequence:** Pointing Compose at Groq/Mistral requires setting those env vars and the matching base URLs (`https://api.groq.com/openai`, `https://api.mistral.ai`).
+
+---
+
+## 2026-12-19 — Fallback after primary retries; skip fallback on client 4xx
+
+**Choice:** If the primary provider still fails with 429 or any 5xx (including connection → 502), call `FALLBACK_PROVIDER_BASE_URL`. Optional `FALLBACK_MODEL` overrides the request model. Do not fall back on 400/401/404. Log `provider` as `primary` or `fallback`. Compose runs a second fake-provider on host port 8091.
+
+**Rejected:** Falling back on every error, including bad client requests. Reusing the old in-process Groq→Mistral router.
+
+**Consequence:** Agent traffic still goes direct to providers until the gateway flag lands.
+
+---
+
+## 2026-12-19 — Retry transient provider failures; do not retry HTTP 500
+
+**Choice:** Retry 429, 502, 503, 504 and connection errors up to `PROVIDER_MAX_RETRIES` (default 3). Wait with exponential backoff, full jitter, and `Retry-After` when larger. Log every attempt. Do not retry 400 or 500.
+
+**Rejected:** Retrying 500 (the provider may already have completed and billed). Immediate retries with no jitter (thundering herd). Fallback to a second provider in this slice — that is next.
+
+**Consequence:** A retried call can appear more than once in `llm_calls` and can still double-charge if a timeout hid a successful upstream completion. Fallback remains a separate change.
+
+---
+
+## 2026-12-19 — `llm_calls` stores metadata only; cost comes from a pricing file
+
+**Choice:** After an authenticated `/v1/chat` attempt, record app, model, token counts, latency, estimated USD cost, cache status (`miss` until Phase 2), and status code. Cost uses `gateway/app/pricing.json`. Unknown models store a null cost instead of guessing. Tests use an in-memory store; Compose writes to Postgres.
+
+**Rejected:** Logging prompts or keys. Failing the chat response if the log insert fails — the provider call already happened. Putting unverified prices in the table (`mistral-medium-latest` is omitted until an official rate is confirmed).
+
+**Consequence:** A logging outage does not hide the model reply, but the call may be missing from `llm_calls`. Rotate prices by editing the JSON, not by changing code.
+
+---
+
 ## 2026-12-13 — API keys stored as SHA-256 hashes; compare in constant time
 
 **Choice:** Gateway loads `GATEWAY_KEY_HASHES=app:hex,...`, hashes the presented key with SHA-256, and matches with `hmac.compare_digest`. Agent webhook uses the same digest + `timingSafeEqual` pattern (`apiKeyMatches`), with optional `WEBHOOK_API_KEY_HASH`.

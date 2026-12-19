@@ -1,6 +1,7 @@
 import { Mistral } from "@mistralai/mistralai";
 import { CandidateProfile } from "@prisma/client";
 import { env } from "../config/env.js";
+import { gatewayComplete, gatewayEnabled } from "../llm/gatewayClient.js";
 
 const mistral = new Mistral({ apiKey: env.MISTRAL_API_KEY });
 
@@ -40,16 +41,30 @@ IMPORTANT:
 
 export async function extractProfileInfo(userMessage: string): Promise<Partial<CandidateProfile>> {
   try {
-    const response = await mistral.chat.complete({
-      model: "mistral-large-latest",
-      messages: [
-        { role: "system", content: EXTRACTION_PROMPT },
-        { role: "user", content: userMessage }
-      ],
-      responseFormat: { type: "json_object" }
-    });
-
-    const content = response.choices?.[0]?.message?.content;
+    let content: string | undefined;
+    if (gatewayEnabled()) {
+      const result = await gatewayComplete(
+        [
+          { role: "system", content: EXTRACTION_PROMPT },
+          { role: "user", content: userMessage },
+        ],
+        {
+          model: "mistral-large-latest",
+          response_format: { type: "json_object" },
+        }
+      );
+      content = result.content;
+    } else {
+      const response = await mistral.chat.complete({
+        model: "mistral-large-latest",
+        messages: [
+          { role: "system", content: EXTRACTION_PROMPT },
+          { role: "user", content: userMessage }
+        ],
+        responseFormat: { type: "json_object" }
+      });
+      content = response.choices?.[0]?.message?.content as string | undefined;
+    }
     if (!content) return {};
 
     const extracted = JSON.parse(typeof content === 'string' ? content : JSON.stringify(content));

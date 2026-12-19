@@ -162,7 +162,7 @@ function ModelBadge({
   provider,
   fallbackUsed,
 }: {
-  provider: 'groq' | 'mistral';
+  provider: 'groq' | 'mistral' | 'gateway';
   fallbackUsed: boolean;
 }) {
   return (
@@ -171,11 +171,15 @@ function ModelBadge({
         'flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium text-white',
         provider === 'groq'
           ? 'bg-gradient-to-r from-[#7C3AED] to-[#5B21B6]'
-          : 'bg-gradient-to-r from-[#0EA5E9] to-[#0369A1]'
+          : provider === 'gateway'
+            ? 'bg-gradient-to-r from-[#059669] to-[#047857]'
+            : 'bg-gradient-to-r from-[#0EA5E9] to-[#0369A1]'
       )}
     >
       {provider === 'groq' ? <Zap size={9} /> : <Cpu size={9} />}
-      <span>{provider === 'groq' ? 'Groq' : 'Mistral'}</span>
+      <span>
+        {provider === 'groq' ? 'Groq' : provider === 'gateway' ? 'Gateway' : 'Mistral'}
+      </span>
       {fallbackUsed && (
         <span className="opacity-75 ml-0.5">(fallback)</span>
       )}

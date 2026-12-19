@@ -1,0 +1,37 @@
+{
+  "notes": "USD per 1M tokens. Update when provider prices change. Unknown models record a null cost.",
+  "sources": {
+    "fake-model": "local stub; not billed",
+    "llama-3.3-70b-versatile": "https://home.cloud.groq.io/pricing (Llama 3.3 70B Versatile $0.59 in / $0.79 out)",
+    "llama-3.1-8b-instant": "https://home.cloud.groq.io/pricing (Llama 3.1 8B Instant $0.05 in / $0.08 out)",
+    "mistral-large-latest": "https://docs.mistral.ai/inference/model-selection (alias of Mistral Large 4: $0.70 in / $2.10 out)",
+    "fake-embed": "local stub; not billed",
+    "mistral-embed": "https://docs.mistral.ai/inference/pricing (Mistral Embed $0.1 / M tokens)"
+  },
+  "models": {
+    "fake-model": {
+      "input_per_million_usd": 0.0,
+      "output_per_million_usd": 0.0
+    },
+    "llama-3.3-70b-versatile": {
+      "input_per_million_usd": 0.59,
+      "output_per_million_usd": 0.79
+    },
+    "llama-3.1-8b-instant": {
+      "input_per_million_usd": 0.05,
+      "output_per_million_usd": 0.08
+    },
+    "mistral-large-latest": {
+      "input_per_million_usd": 0.7,
+      "output_per_million_usd": 2.1
+    },
+    "fake-embed": {
+      "input_per_million_usd": 0.0,
+      "output_per_million_usd": 0.0
+    },
+    "mistral-embed": {
+      "input_per_million_usd": 0.1,
+      "output_per_million_usd": 0.0
+    }
+  }
+}

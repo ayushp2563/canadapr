@@ -60,7 +60,7 @@ export interface ChatStreamEvent {
   text?: string;
   // done
   model_used?: string;
-  provider?: 'groq' | 'mistral';
+  provider?: 'groq' | 'mistral' | 'gateway';
   fallback_used?: boolean;
   // error
   message?: string;

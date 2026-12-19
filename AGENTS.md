@@ -12,8 +12,10 @@
 | --- | --- |
 | Start infra (Postgres, Chroma, Redis, gateway, fake-provider) | `docker compose up -d` |
 | Gateway health | `curl -s http://localhost:8080/health` |
-| Gateway chat (via fake provider) | `curl -s http://localhost:8080/v1/chat -H 'Content-Type: application/json' -H 'X-API-Key: dev-agent-key-not-for-prod' -d '{"model":"fake-model","messages":[{"role":"user","content":"hi"}]}'` |
+| Gateway chat (via fake provider) | `curl -sD - http://localhost:8080/v1/chat -H 'Content-Type: application/json' -H 'X-API-Key: dev-agent-key-not-for-prod' -d '{"model":"fake-model","messages":[{"role":"user","content":"hi"}]}'` |
+| Bypass chat cache | add header `X-Cache-Bypass: true` |
 | Fake provider health | `curl -s http://localhost:8090/health` |
+| Fallback fake provider health | `curl -s http://localhost:8091/health` |
 | Install gateway dev deps | `cd gateway && pip install -r requirements-dev.txt` |
 | Install eval deps | `cd eval && pip install -r requirements.txt` |
 | Eval unit tests | `cd eval && pytest` |
@@ -21,10 +23,13 @@
 | Install agent deps | `npm install` then `cd ui && npm install` |
 | DB generate / push | `npm run db:generate` · `npm run db:push` |
 | Agent API (dev) | `npm run dev` → http://localhost:3001 |
+| Agent via gateway | set `USE_GATEWAY=true`, `GATEWAY_URL=http://localhost:8080`, `GATEWAY_API_KEY=dev-agent-key-not-for-prod` |
+| Gateway embeddings | `curl -s http://localhost:8080/v1/embeddings -H 'Content-Type: application/json' -H 'X-API-Key: dev-agent-key-not-for-prod' -d '{"model":"fake-embed","input":["hi"]}'` |
 | React UI (dev) | `cd ui && npm run dev` → http://localhost:5173 |
 | Agent unit tests | `npm test` |
 | Agent typecheck | `npm run typecheck` |
-| Gateway tests (after scaffold) | `cd gateway && pytest` |
+| Gateway tests | `cd gateway && pytest` |
+| Inspect llm_calls (Compose Postgres) | `docker exec canadapr_postgres psql -U canadapr -d canada_immigration -c 'SELECT app, model, input_tokens, output_tokens, estimated_cost_usd, status_code FROM llm_calls ORDER BY id DESC LIMIT 5;'` |
 | Gateway lint | `cd gateway && ruff check .` |
 | Eval harness (after scaffold) | `cd eval && pytest` or the documented run script |
 | One-shot scrape / embed | `npm run scrape:once` · `npm run embed:all` |

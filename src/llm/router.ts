@@ -13,6 +13,7 @@ import {
   COMPLEXITY_THRESHOLDS,
   type QueryComplexity,
 } from "../config/models.js";
+import { gatewayComplete, gatewayEnabled } from "./gatewayClient.js";
 
 // ============================================================
 // System Prompt
@@ -154,7 +155,7 @@ export function buildMessages(
 export interface RouterResult {
   content: string;
   model_used: string;
-  provider: "groq" | "mistral";
+  provider: "groq" | "mistral" | "gateway";
   complexity: QueryComplexity;
   fallback_used: boolean;
 }
@@ -167,6 +168,17 @@ export async function routeAndComplete(
   const complexity = classifyQuery(userMessage);
   const { provider, model } = selectModel(complexity);
   const messages = buildMessages(userMessage, context, history);
+
+  if (gatewayEnabled()) {
+    const result = await gatewayComplete(messages, { model });
+    return {
+      content: result.content,
+      model_used: result.model,
+      provider: "gateway",
+      complexity,
+      fallback_used: result.fallbackUsed,
+    };
+  }
 
   try {
     // Primary: Groq
@@ -222,6 +234,22 @@ export async function* routeAndStream(
   const complexity = classifyQuery(userMessage);
   const { model } = selectModel(complexity);
   const messages = buildMessages(userMessage, context, history, systemPromptOverride);
+
+  if (gatewayEnabled()) {
+    // Gateway chat is non-streaming today; emit one chunk so SSE clients still work.
+    const result = await gatewayComplete(messages, { model });
+    yield { type: "chunk", text: result.content };
+    yield {
+      type: "meta",
+      meta: {
+        model_used: result.model,
+        provider: "gateway",
+        complexity,
+        fallback_used: result.fallbackUsed,
+      },
+    };
+    return;
+  }
 
   try {
     // Primary: Groq stream

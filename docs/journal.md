@@ -86,4 +86,84 @@ Confirm each yourself in the code, then tick and note the file:line you found:
 
 ---
 
+## 2026-12-19 — Phase 1.3 llm_calls + pricing
+
+- **What I built:** Gateway records each authenticated chat attempt in `llm_calls` and estimates cost from `pricing.json`.
+- **Why this design:** Metadata-only rows; null cost for unknown models; memory store in tests, Postgres in Compose.
+- **What the agent got wrong or I had to correct:** _(fill after review)_ — `groq.com/pricing` no longer lists token rates; used `home.cloud.groq.io/pricing` and Mistral docs instead. `mistral-medium-latest` left unpriced.
+- **How I tested it:** `cd gateway && pytest` (30 passed). Live Postgres insert not verified — Docker was down.
+- **One thing I don't fully understand yet:** _(your item — e.g. whether a failed log insert should page you)_
+
+---
+
+## 2026-12-19 — Phase 1.4 retries with backoff and jitter
+
+- **What I built:** Gateway retries transient chat failures with exponential backoff and full jitter, and logs each attempt.
+- **Why this design:** Same retryable statuses as the old Groq client, plus connection errors; 500 is not retried to limit double-charge risk. Fallback left for the next slice.
+- **What the agent got wrong or I had to correct:** _(fill after review)_
+- **How I tested it:** `cd gateway && pytest` (37 passed). Sleep is patched in retry tests so the suite stays fast.
+- **One thing I don't fully understand yet:** _(your item — e.g. when a timeout should be treated as “maybe billed”)_
+
+---
+
+## 2026-12-19 — Phase 1.5 provider fallback
+
+- **What I built:** After primary retries fail with 429/5xx, the gateway calls a second OpenAI-compatible provider and marks `X-Fallback-Used`.
+- **Why this design:** Matches the old Groq→Mistral idea without keeping provider SDKs in the agent. Client 4xx stays on the primary so a bad request is not billed twice.
+- **What the agent got wrong or I had to correct:** _(fill after review)_
+- **How I tested it:** `cd gateway && pytest` (41 passed). Live Compose fallback not verified — Docker was down.
+- **One thing I don't fully understand yet:** _(your item)_
+
+---
+
+## 2026-12-19 — Phase 1.6 gateway provider API keys
+
+- **What I built:** Gateway forwards `PROVIDER_API_KEY` and `FALLBACK_PROVIDER_API_KEY` as Bearer tokens when set.
+- **Why this design:** Fake providers need no key; real Groq/Mistral need one. Keys stay out of logs and call rows.
+- **What the agent got wrong or I had to correct:** _(fill after review)_
+- **How I tested it:** `cd gateway && pytest` (44 passed).
+- **One thing I don't fully understand yet:** _(your item)_
+
+---
+
+## 2026-12-19 — Phase 1.7 agent USE_GATEWAY flag
+
+- **What I built:** Optional agent path that sends chat, profile extraction, and draw analysis through the gateway.
+- **Why this design:** Flag default off so current behaviour stays until we compare answers. Old clients remain for rollback.
+- **What the agent got wrong or I had to correct:** _(fill after review)_ — typecheck caught chat route still typing provider as groq|mistral only.
+- **How I tested it:** `npm test` (19), `npm run typecheck`, gateway pytest (45). Live end-to-end with Docker not run.
+- **One thing I don't fully understand yet:** _(your item — e.g. embeddings still bypass the gateway)_
+
+---
+
+## 2026-12-19 — Phase 1.8 gateway embeddings
+
+- **What I built:** Fake `/v1/embeddings`, gateway proxy + logging, and agent `gatewayEmbed` behind `USE_GATEWAY`.
+- **Why this design:** Same auth and metadata-only logging as chat. Fake 8-dim vectors are deterministic for tests, not for production retrieval.
+- **What the agent got wrong or I had to correct:** _(fill after review)_
+- **How I tested it:** gateway pytest 48; agent Vitest 20; typecheck clean.
+- **One thing I don't fully understand yet:** _(your item)_
+
+---
+
+## 2026-12-19 — Phase 2.1 exact-match chat cache
+
+- **What I built:** Redis/memory exact-match cache for `/v1/chat` with TTL, bypass header, and hit logging at zero cost.
+- **Why this design:** Cache key includes app + model + params + normalised messages so a weaker key cannot return the wrong completion.
+- **What the agent got wrong or I had to correct:** _(fill after review)_
+- **How I tested it:** gateway pytest 54. Live Redis not verified — Docker was down.
+- **One thing I don't fully understand yet:** _(your item)_
+
+---
+
+## 2026-12-19 — Phase 2.2 rate limits and daily budgets
+
+- **What I built:** Per-app token-bucket rate limits and a daily USD budget on gateway chat and embeddings, with 429 + `Retry-After` when a limit trips.
+- **Why this design:** Redis Lua makes refill/consume atomic. Budget spend is added after the billed call. Cache hits still consume a token and add no spend.
+- **What the agent got wrong or I had to correct:** _(fill after review)_
+- **How I tested it:** gateway pytest 60, ruff clean. Live Redis token bucket not verified — Docker was down. Concurrent requests can still overshoot the daily cap.
+- **One thing I don't fully understand yet:** _(your item)_
+
+---
+
 ## _(next entry)_

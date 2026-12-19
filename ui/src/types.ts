@@ -102,7 +102,7 @@ export interface ChatMessage {
   content: string;
   sources?: Source[];
   modelUsed?: string;
-  provider?: 'groq' | 'mistral';
+  provider?: 'groq' | 'mistral' | 'gateway';
   fallbackUsed?: boolean;
   drawData?: Draw | null;
   timestamp: Date;

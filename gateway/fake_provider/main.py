@@ -9,6 +9,7 @@ Modes (env FAKE_MODE or request header X-Fake-Mode):
 
 from __future__ import annotations
 
+import hashlib
 import os
 import time
 import uuid
@@ -58,6 +59,41 @@ def _completion(model: str, content: str) -> dict[str, Any]:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "fake-provider"}
+
+
+def _fake_embedding(text: str, dims: int = 8) -> list[float]:
+    digest = hashlib.sha256(text.encode("utf-8")).digest()
+    values: list[float] = []
+    for i in range(dims):
+        # Map a byte to [-1, 1] so vectors are stable and comparable in tests.
+        values.append((digest[i] / 127.5) - 1.0)
+    return values
+
+
+@app.post("/v1/embeddings")
+async def embeddings(request: Request) -> dict[str, Any]:
+    body = await request.json()
+    model = str(body.get("model") or "fake-embed")
+    raw_input = body.get("input", [])
+    texts = [raw_input] if isinstance(raw_input, str) else list(raw_input)
+    data = [
+        {
+            "object": "embedding",
+            "index": index,
+            "embedding": _fake_embedding(str(text)),
+        }
+        for index, text in enumerate(texts)
+    ]
+    token_estimate = sum(max(1, len(str(text).split())) for text in texts)
+    return {
+        "object": "list",
+        "model": model,
+        "data": data,
+        "usage": {
+            "prompt_tokens": token_estimate,
+            "total_tokens": token_estimate,
+        },
+    }
 
 
 @app.post("/v1/chat/completions")
